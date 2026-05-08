@@ -1,49 +1,103 @@
--- Phần 1: Tạo database và bảng dữ liệu bằng lệnh DDL
-create database ShopManager_db;
-use ShopManager_db;
+CREATE DATABASE BookStoreDB;
+USE BookStoreDB;
 
-create table Categories (
-	category_id int primary key auto_increment,
-    category_name varchar(100)
+CREATE TABLE Category (
+	category_id INT PRIMARY KEY AUTO_INCREMENT,
+    category_name VARCHAR(100) NOT NULL,
+    description VARCHAR(255)
 );
 
-create table Products (
-	product_id int primary key auto_increment,
-    product_name varchar(100),
-    price decimal(10,2),
-    stock int,
-    category_id int,
-    foreign key(category_id) references Categories (category_id)
+CREATE TABLE Book (
+	book_id INT PRIMARY KEY AUTO_INCREMENT,
+    title VARCHAR(150) NOT NULL,
+    status INT DEFAULT 1,
+    publish_date DATE ,
+    price DECIMAL(10,0) NOT NULL,
+	category_id INT,
+    
+    FOREIGN KEY (category_id) REFERENCES Category(category_id)
 );
 
--- Phần 2: Sử dụng lệnh DML để thêm dữ liệu vào bảng
-insert into Categories (category_name) values ('Điện tử'), ('Thời trang');
+CREATE TABLE BookOrder (
+	order_id INT PRIMARY KEY AUTO_INCREMENT,
+    customer_name VARCHAR(100) NOT NULL,
+    book_id INT,
+    order_date DATE DEFAULT (CURRENT_DATE),
+    delivery_date DATE,
+    
+    FOREIGN KEY (book_id) REFERENCES Book(book_id)
+);
 
-insert into Products (product_name, price, stock, category_id) values 
-('iPhone 15', 25000000, 10, 1), ('Samsung S23', 20000000, 5, 1), ('Áo sơ mi nam', 500000, 50, 2), ('Giày thể thao', 1200000, 20, 2);
+ALTER TABLE Book ADD COLUMN author_name VARCHAR(100) NOT NULL;
 
--- Phần 3: Sử dụng lệnh DML để cập nhật dữ liệu
-update Products 
-set price = 26000000
-where product_name = 'iPhone 15';
+ALTER TABLE BookOrder Modify customer_name VARCHAR(200);
 
--- Sử dung set SQL_SAFE_UPDATES = 0 để loại bỏ đi chế độ an toàn của SQL dễ dàng thực hiện yêu cầu của bài toán
-set SQL_SAFE_UPDATES = 0;
+ALTER TABLE BookOrder ADD CONSTRAINT Check (delivery_date > order_date);
 
-update Products
-set stock = stock + 10
-where category_id = 1;
 
--- Phần 4: Sử dụng lệnh DML để xóa dữ liệu
-delete from Products
-where product_id = 4;
+Insert Into Category (category_name, description) 
+VALUES 
+('IT & Tech', 'Sách lập trình'),
+('Business', 'Sách kinh doanh'),
+('Novel', 'Tiểu thuyết');
 
-delete from Products
-where price < 1000000;
+Insert Into Book (title, status, publish_date, price, category_id, author_name) 
+VALUES 
+('Clean Code', 1, '2020-05-10', 500000, 1, 'Robert C. Martin'),
+('Đắc Nhân Tâm', 0, '2018-08-20', 150000, 2, 'Dale Carnegie'),
+('JavaScript Nâng cao', 1, '2023-01-15', 350000, 1, 'Kyle Simpson'),
+('Nhà Giả Kim', 0, '2015-11-25', 120000, 3, 'Paulo Coelho');
 
--- Phần 5: Sử dụng lệnh DML để truy vấn dữ liệu
-select * from Products;
-select * from Products where stock > 15;
-select * from Products where price > 1000000 and price < 25000000;
-select * from Products where product_name != 'iPhone 15' and stock > 0;
-select * from Products where category_id != 1 and price > 500000;
+Insert Into BookOrder (order_id, customer_name, book_id, order_date, delivery_date) 
+VALUES 
+(101, 'Nguyen Hai Nam', 1, '2025-01-10', '2025-01-15'),
+(102, 'Tran Bao Ngoc', 3, '2025-02-05', '2025-02-10'),
+(103, 'Le Hoang Yen', 4, '2025-03-12', NULL);
+
+UPDATE Book
+SET price = price + 50000
+Where category_id = 1;
+
+UPDATE BookOrder
+SET delivery_date  = '2025-12-31'
+Where delivery_date IS NULL;
+
+DELETE FROM BookOrder
+WHERE order_date < '2025-02-01';
+
+
+SELECT title, author_name,
+CASE
+	 WHEN status = 1 Then 'Còn hàng'
+	 ELSE 'Hết hàng'
+END	AS status_name
+FROM Book;
+
+SELECT Upper(title) AS Title, YEAR(Now()) - YEAR(publish_date) As age_of_book
+From book;
+
+SELECT b.title, b.price, c.category_name 
+From book b 
+INNER JOIN category c On b.category_id = c.category_id;
+
+SELECT * 
+FROM Book 
+ORDER BY price DESC
+LIMIT 2;
+
+SELECT category_id, count(*) AS quantity
+FROM book
+GROUP BY category_id
+HAVING quantity >= 2;
+
+SELECT *
+FROM Book
+WHERE price > (SELECT AVG(price) FROM Book);
+
+
+SELECT * 
+FROM Book
+Where book_id In (Select book_id From bookorder); 
+
+Select category_id From category
+group by category_id
